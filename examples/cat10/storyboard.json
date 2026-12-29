@@ -1,0 +1,8 @@
+{
+  "title": "窗台上的猫 · 10s 流程实测",
+  "shots": [
+    {"id": "T01", "start": 0, "end": 4, "visual": "晨光窗台，橘白相间短毛猫蜷成一团熟睡，低角度金色晨光，双眼紧闭", "camera_move": "slow_push_in", "sound": "环境鸟鸣", "dialogue": ""},
+    {"id": "T02", "start": 4, "end": 8, "visual": "阳光爬上爪子，猫睁开绿色眼睛，起身伸懒腰弓背", "camera_move": "push_in", "sound": "猫铃铛轻响", "dialogue": ""},
+    {"id": "T03", "start": 8, "end": 10, "visual": "猫转头正对镜头，眨眼一次，尾巴尖轻摆两下", "camera_move": "static", "sound": "轻呼噜声", "dialogue": ""}
+  ]
+}

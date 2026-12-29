@@ -1,0 +1,7 @@
+{
+  "target": {"w": 848, "h": 480, "fps": 24},
+  "main": {"path": "cat10-r2-final.mp4"},
+  "workdir": "qc-r2-out/build",
+  "fade_out": {"video_start": 9.2, "dur": 0.8},
+  "output": "qc-r2-out/cat10-r2-assembled.mp4"
+}
