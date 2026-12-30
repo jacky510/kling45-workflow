@@ -6,9 +6,9 @@
 
 English | [简体中文](README.zh-CN.md)
 
-![License](https://img.shields.io/badge/license-MIT-blue) ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![Platform](https://img.shields.io/badge/platform-Windows%20tested%20%C2%B7%20macOS%2FLinux%20untested-lightgrey) ![Status](https://img.shields.io/badge/status-v1.2%20validated-green)
+![License](https://img.shields.io/badge/license-MIT-blue) ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![Platform](https://img.shields.io/badge/platform-Windows%20tested%20%C2%B7%20macOS%2FLinux%20untested-lightgrey) ![Status](https://img.shields.io/badge/status-v1.3%20validated-green)
 
-<p align="center"><img src="assets/banner-en.gif?v=v1.2.1" alt="kling45-workflow — 11-stage AI short-film pipeline, cyberpunk info-flow animation" width="900"></p>
+<p align="center"><img src="assets/banner-en.gif?v=v1.3.0" alt="kling45-workflow — 11-stage AI short-film pipeline, cyberpunk info-flow animation" width="900"></p>
 
 From a one-line idea to a submittable 1080p film. Your agent runs the whole pipeline; you make the calls at four gates.
 
@@ -41,10 +41,10 @@ for PNG title-card rendering; the `build` subcommand and the other four tools ar
 | Tool | What it does |
 |---|---|
 | `storyboard_svg.py` | Shot JSON → visual SVG storyboard (auto pagination, camera glyphs, embedded frame thumbnails) |
-| `video_qc.py` | Film acceptance: deterministic checks auto-passed (duration/resolution/cut count/freeze segments) + optional AI vision review (degrades gracefully without an API key) |
+| `video_qc.py` | Film acceptance: deterministic checks auto-passed (duration/resolution/cut count incl. per-window `cut_windows`/freeze segments) + optional AI vision review with deliberate-FX exemption (`intended_effects`) (degrades gracefully without an API key) |
 | `assemble_final.py` | One-command finishing: audio ducking / title cards / fade-out / tail-frame concat |
 | `title_overlay.py` | Freeze-point detection + calligraphy title overlay at freeze points (ffmpeg drawtext; `--dry-run` prints the timecode JSON only) |
-| `segment_chain.py` | Long-film segment chaining (Stage 12): clean-version tail frame → next segment's first-frame anchor + persistent chain state + physical-consequence checklist (`--dry-run` prints the plan only) |
+| `segment_chain.py` | Long-film segment chaining (Stage 12): upscaled 1080p clean-version tail frame (inputs below 1080p refused) → next segment's first-frame anchor + persistent chain state + physical-consequence checklist (`--dry-run` prints the plan only) |
 
 Bundled fonts (used by `title_overlay.py`, both SIL OFL 1.1, free for commercial use): `fonts/MaShanZheng-Regular.ttf` (preferred, Google Fonts "Ma Shan Zheng") and `fonts/LXGWWenKai-Medium.ttf` (fallback, GitHub [lxgw/LxgwWenKai](https://github.com/lxgw/LxgwWenKai)); see [fonts/README.md](fonts/README.md) for license sources.
 

@@ -20,21 +20,21 @@ Iron rules: (1) anything not spelled out will drift; (2) model-generated on-scre
 ## Stage notes
 
 ① **Setup**: length tier, contest rules line-by-line, price probe before committing, budget cap.
-② **Script**: the user and agent co-develop the outline (agent may propose/expand/refine while preserving the user's creative intent; the outline is approved by the user before production); agent compiles the literary script + prop timeline table + dialogue-action table; speech budget (measure real TTS duration first); Gate A.
+② **Script**: the user and agent co-develop the outline (agent may propose/expand/refine while preserving the user's creative intent; the outline is approved by the user before production); agent compiles the literary script + prop timeline table + dialogue-action table; speech budget (measure real TTS duration first; TTS estimate ≠ native-voiceover actual duration — soft-fix tempo ceiling 1.15× [UNVERIFIED], v1.3.0); Gate A.
 ③ **Art bible**: world-constant block verbatim into every prompt; canon wording without synonyms; form-uniqueness bans; head-count and state-variant tables; reference frames judged from 2–3 candidates.
-④ **Storyboard**: chapter anchors (order, no per-second timings) + human storyboard table + transition playbook; three-layer depth check.
-⑤ **Frames**: first frame = composed opening or reference sheet; tail frame depends on the first frame; Gate B. API face: `refer_image` multi-image reference (1-9; exclusive with first/tail frames) [DOC 12-29].
-⑥ **Generation**: explicit `--resolution 480p --duration N` (CLI face; API face: resolution 480p/1080p direct, duration enum 3-45 default 30 [DOC 12-29]); prompt five-part structure (chapter anchors / prop timeline / canon / camera delegation / dialogue + rhythm rules); explicit continuous-take constraint when intended; budget cap, retry ≤1, per-unit credit log.
-⑦ **QC**: deterministic checks + AI vision + full continuous watch; defect triage (broken anatomy → re-generate ≤1; ambiguous look → post-fix at zero cost).
+④ **Storyboard**: chapter anchors (order, no per-second timings) + human storyboard table + transition playbook; three-layer depth check (close-up/macro exempt: two layers, no far landmark — v1.3.0).
+⑤ **Frames**: first frame = composed opening or reference sheet; tail frame depends on the first frame (same-framing is the default, not a hard gate — cat10 wide-shot→close-up succeeded; fade-to-black with a tail frame is post-only; a collage first frame IS output frame 0: prompt declares "transition from collage into live scene", trim head in post — v1.3.0); Gate B. API face: `refer_image` multi-image reference (1-9; exclusive with first/tail frames) [DOC 12-29].
+⑥ **Generation**: explicit `--resolution 480p --duration N` (CLI face; API face: resolution 480p/1080p direct, duration enum 3-45 default 30 [DOC 12-29]); prompt six-part structure (style/world constants first / chapter anchors / prop timeline / canon / camera delegation / dialogue + rhythm rules; fixed "no text" and single-take lines; template `templates/gen-prompt-template.md` — v1.3.0); budget cap, retry ≤1, per-unit credit log.
+⑦ **QC**: deterministic checks (`expect_cuts` whole-film or `cut_windows` per-window; scene threshold `--scene-thresh`) + AI vision (deliberate style FX declared via `intended_effects` are exempted from defect matching) + full continuous watch (v1.3.0); defect triage (broken anatomy → re-generate ≤1; ambiguous look → post-fix at zero cost).
 ⑧ **Upscale**: QC-passed drafts only (15 credits/s); upscaled output is raw untitled footage — post must be redone; probe width before concat. API face: 1080p direct output exists; the draft route stays the money-saving pipeline (14-day validity, independent billing, no duration/aspect change on conversion) [DOC 12-29].
-⑨ **Sound**: native dialogue first; TTS + cinematic chain for narration; adelay + sidechain ducking; drift tiers ≤0.5s / 0.5–1.2s / >1.2s.
+⑨ **Sound**: native dialogue first; TTS + cinematic chain for narration; adelay + sidechain ducking; drift tiers ≤0.5s / 0.5–1.2s (soft-fix tempo ≤1.15× [UNVERIFIED]) / >1.2s.
 ⑩ **Post**: `assemble_final.py` one command; 480p demos keep platform badges (1080p finals have none); titles via PNG + overlay `enable='between(t,…)'`; repair via delogo/local darkening/cover shots.
 ⑪ **Delivery**: pixel-exact tail-frame concat; 0.9s seam fade; bilingual SRT aligned to actual audio; final QC on full-resolution frames; Gate C.
-⑫ **Segment chaining**: clean-version tail frame → next segment's first-frame anchor; states persist across segments; subtitles and final QC once, after full assembly.
+⑫ **Segment chaining**: upscaled 1080p clean-version tail frame → next segment's first-frame anchor (`segment_chain.py` refuses inputs below 1080p — v1.3.0); states persist across segments; subtitles and final QC once, after full assembly.
 
 ## QC gate checklist
 
-- [ ] Duration / resolution / audio present; cut count = expected (0 for single takes)
+- [ ] Duration / resolution / audio present; cut count = expected (0 for single takes; per-window expectations via `cut_windows` [{start,end,max}]; deliberate style FX declared via `intended_effects` — v1.3.0)
 - [ ] Chapter order; prop timeline verified frame by frame
 - [ ] Character consistency across shots and worlds (costume/canon)
 - [ ] Three-layer depth; palette without drift; no anatomy breakage

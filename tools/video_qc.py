@@ -28,6 +28,24 @@
     命令行可调 --freeze-fps / --freeze-thresh / --freeze-min-dur，--no-freeze 跳过；
     （0.12 是上面镜头切点检测的 scene 阈值，与冻结阈值无关。）
 
+刻意特效豁免与切点时间窗（v1.3.0）：
+  → cfg 可选 "intended_effects": ["多重残影", ...]——声明生成 prompt 刻意要求的风格特效：
+    ① 声明原文写进逐帧/拼图/人工判读提示词（模型不再把刻意特效当缺陷上报）；
+    ② 关键词匹配豁免：issue 文本中「落在刻意特效短语跨度内」的 HARD_DEFECT_KEYS 命中
+    （如「撕裂云海」里的「撕裂」）不计 defect；短语外的同词命中照常计——
+    一票豁免不得掩盖真缺陷（hard_defect_hits / get_intended_effects）。
+  → cfg 可选 "cut_windows": [{"start": 19, "end": 38, "max": 0}, ...]——按时间窗约束切点数：
+    「仅第三章单镜头」类声明此前无法表达（expect_cuts 只能全片计数）；
+    窗口内检出切点数 > max → 该窗口 FAIL；与 expect_cuts 可并存（全片计数 + 分窗计数）。
+  → scene 阈值可配置：CLI --scene-thresh（默认取 cfg "scene_threshold"，再默认 0.12）。
+    [MEAS 2026-12-30 · zhzhen45 demo r2 实测（泼墨大写意水墨动作片，45s）]：scene 指标饱和——
+    阈值 0.08→0.30 全片「切点」报告 258→35 处，声明连续单镜头的第三章窗口 [19,38]s 内仍 175→28 处；
+    0.5 时全片仅 4 处（第三章内 3 处）；0.6 起第三章误报清零，但全片只剩 1 处（12.5s，特效帧）
+    ——真章节转场（溶接/白光过渡）在任何阈值档都未被检出。
+    阈值单轴无解：低阈值特效误报饱和，高阈值连特效帧也归零、真转场依旧测不到。
+    结论：特效片的单镜头判定以 cut_windows 时间窗表达 + 人工全片连看为准；
+    scene 阈值只适用于低特效风格（以同风格校准后使用）。
+
 退出码与 verdict（2026-12-28 v1.1.4，顶层=完整验收状态，fail-closed）：
   → 每次运行产出统一判定 outdir/qc-verdict.json，stdout 末行打印同内容：
     {"status": "PASS|FAIL|INCOMPLETE", "deterministic": "PASS|FAIL|INCOMPLETE",
@@ -99,7 +117,10 @@ qc 配置结构：
   "extra_checks": [                      // 两种写法（向后兼容）：
     "男孩红书包全程在背",                 //  纯字符串 = 全程适用（每一帧都问）
     {"text": "门口柜台取包裹（非户外）", "start": 17.5, "end": 21.5}   // 时间窗 = 只问窗内帧
-  ]
+  ],
+  "intended_effects": ["多重残影", "撕裂云海"],  // 可选：刻意特效声明（v1.3.0：进视觉提示词 + 关键词豁免）
+  "cut_windows": [{"start": 19, "end": 38, "max": 0}],  // 可选：按时间窗约束切点数（v1.3.0）
+  "scene_threshold": 0.12               // 可选：scene 切点阈值（默认 0.12；CLI --scene-thresh 同义，v1.3.0）
 }
 
 判定语义（2026-12-27 返修后）：
@@ -124,7 +145,7 @@ qc 配置结构：
 - 视觉判读用「中性化措辞」生成提示词（避免内容过滤误拦）；
 - 读图模型必须吃图：glm-5.3-flash（glm-5.3 不吃图，400 code 1210）；
 - 自动判读只做「逐项帧证」与「崩坏扫描」，不替代人亲读与全片连看。
-教训内建（2026-12-27 返修，verifybot 内部验收卡 三项 MAJOR）：
+教训内建（2026-12-27 返修，verifybot t_ed686f66 三项 MAJOR）：
 - 视觉模型是思考模型，reasoning_tokens 计入 max_tokens：1500 时拼图推理吃满 1499、content=0 →
   max_tokens 默认 6000（--vision-max-tokens），finish_reason=length 自动 ×2 提额重试一次，报告单列 reasoning_tokens；
 - 时窗型陈述不带窗 → 每帧都问 → 不相干帧 FAIL → 整项恒 FAIL（假阳性）→ extra_checks 支持 {text,start,end}，
@@ -426,6 +447,33 @@ def validate_declarations(cfg):
         for k in ("start", "end"):
             if isinstance(tw[k], bool) or not isinstance(tw[k], (int, float)):
                 raise ValueError(f"text_window 的 {k} 必须是数字（秒）: {tw!r}")
+    ie = cfg.get("intended_effects")
+    if ie is not None:
+        if not isinstance(ie, list):
+            raise ValueError(f"intended_effects 必须是字符串数组: {ie!r}")
+        for i, s in enumerate(ie):
+            if not isinstance(s, str) or not s.strip():
+                raise ValueError(f"intended_effects[{i}] 必须是非空字符串: {s!r}")
+    cw = cfg.get("cut_windows")
+    if cw is not None:
+        if not isinstance(cw, list):
+            raise ValueError(f"cut_windows 必须是对象数组: {cw!r}")
+        for i, w in enumerate(cw):
+            if not isinstance(w, dict):
+                raise ValueError(f"cut_windows[{i}] 不是对象: {w!r}")
+            for k in ("start", "end", "max"):
+                if w.get(k) is None:
+                    raise ValueError(f"cut_windows[{i}] 缺少必需键 {k}: {w!r}")
+            for k in ("start", "end"):
+                if isinstance(w[k], bool) or not isinstance(w[k], (int, float)):
+                    raise ValueError(f"cut_windows[{i}] 的 {k} 必须是数字（秒）: {w!r}")
+            if isinstance(w["max"], bool) or not isinstance(w["max"], int) or w["max"] < 0:
+                raise ValueError(f"cut_windows[{i}] 的 max 必须是非负整数: {w!r}")
+            if w["start"] > w["end"]:
+                raise ValueError(f"cut_windows[{i}] start > end: {w!r}")
+    st = cfg.get("scene_threshold")
+    if st is not None and (isinstance(st, bool) or not isinstance(st, (int, float)) or not 0 < st <= 1):
+        raise ValueError(f"scene_threshold 必须是 (0,1] 内的数字: {st!r}")
 
 
 def in_window(spec, t):
@@ -449,6 +497,42 @@ HARD_DEFECT_KEYS = ("多余肢", "多余手", "手指畸形", "面部崩坏", "�
 HEDGE_KEYS = ("疑似", "需复核", "建议", "可能", "待确认", "需确认", "需核对", "不确定", "看不清")
 
 
+def get_intended_effects(cfg):
+    """v1.3.0：刻意特效声明（cfg.intended_effects）——进视觉提示词 + 关键词匹配豁免。"""
+    out = []
+    for s in cfg.get("intended_effects", []) or []:
+        s = str(s).strip()
+        if s:
+            out.append(s)
+    return out
+
+
+def hard_defect_hits(text, intended=()):
+    """确凿缺陷关键词命中（v1.3.0 刻意特效豁免版）：
+    返回「至少有一处出现落在刻意特效短语跨度之外」的 HARD_DEFECT_KEYS——
+    落在跨度内的命中（如「撕裂云海」里的「撕裂」）不计 defect；短语外的同词命中照常计，
+    防止一票豁免把真缺陷（刻意残影之外的真画面撕裂）一并放行。"""
+    text = str(text)
+    spans = []
+    for ie in intended:
+        i = text.find(ie)
+        while i >= 0:
+            spans.append((i, i + len(ie)))
+            i = text.find(ie, i + len(ie))
+    hits = []
+    for k in HARD_DEFECT_KEYS:
+        i = text.find(k)
+        hit_outside = False
+        while i >= 0:
+            if not any(s <= i and i + len(k) <= e for s, e in spans):
+                hit_outside = True
+                break
+            i = text.find(k, i + 1)
+        if hit_outside:
+            hits.append(k)
+    return hits
+
+
 def _vision_list(v, dicts_only=False):
     """v1.1.7 异常回包隔离：视觉回包字段必须是 list 才参与迭代；str/dict 等异常形态一律按空处理
     （此前 str 会逐字符、dict 逐键进 triage，产生垃圾条目、存在 INCOMPLETE 误抬 FAIL 路径）。
@@ -465,8 +549,9 @@ def is_none_issue(s):
     return (not s) or s.startswith("none") or s in ("无", "[]", "nan")
 
 
-def issue_level(entry, default):
-    """缺陷条目分诊：dict 带 level 用之（none/review/defect）；纯字符串按关键词推断，推断不出用 default。"""
+def issue_level(entry, default, intended=()):
+    """缺陷条目分诊：dict 带 level 用之（none/review/defect）；纯字符串按关键词推断，推断不出用 default。
+    v1.3.0：确凿关键词匹配走 hard_defect_hits（刻意特效短语跨度内的命中豁免）。"""
     if isinstance(entry, dict):
         lv = str(entry.get("level", "")).strip().lower()
         if lv in ("none", "review", "defect"):
@@ -479,7 +564,7 @@ def issue_level(entry, default):
     low = txt.lower()
     if any(k in low for k in HEDGE_KEYS):
         return "review"
-    if any(k in low for k in HARD_DEFECT_KEYS):
+    if hard_defect_hits(txt, intended):
         return "defect"
     return default
 
@@ -548,6 +633,11 @@ def build_frame_prompt(cfg, t, path):
         else:
             rules.append(f"- [{it['id']}] 陈述「{it['expect']}」{fmt_window(it)}在此帧是否成立："
                          f"成立→PASS；画面明确与陈述矛盾→FAIL；陈述所指对象不在此帧/单帧无法判定→NA；看不清 UNKNOWN。")
+    intended = get_intended_effects(cfg)
+    if intended:
+        rules.append("- 刻意特效声明：以下特效是本片生成 prompt 刻意要求的风格设计，不是缺陷——"
+                     "不要把它们本身当作 defect/review 指控（超出刻意形态的伴生崩坏仍照常上报）："
+                     + "、".join(intended) + "。")
     rules.append("- [defects] 扫描缺陷并分诊：defect（确凿可见）= 多余肢体/多余手、手指畸形、面部崩坏、画面撕裂、整帧黑屏、覆盖画面的大面积水印；"
                  "review（待复核）= 小字乱码、疑似水印、局部异常等单帧不能确定的。没有写 []。"
                  "defects 单独放 \"defects\" 数组，不要放进 items。")
@@ -575,6 +665,11 @@ def build_tile_prompt(cfg, times):
         '"defects": [{"t": "s", "level": "defect|review", "issue": "..."}], '
         '"score": 1到10的整数, "summary": "一句话总评"}',
     ]
+    intended = get_intended_effects(cfg)
+    if intended:
+        rules.append("刻意特效声明：以下特效是本片生成 prompt 刻意要求的风格设计，不是缺陷——"
+                     "不要把它们本身当作 defect/review 指控（超出刻意形态的伴生崩坏仍照常分诊）："
+                     + "、".join(intended) + "。")
     for pt in cfg.get("prop_timeline", []):
         rules.append(f"- 道具「{pt['name']}」时间线：{pt.get('absent_before')}s 前不应出现；"
                      f"{pt.get('present_from')}s 起应在画面；{pt.get('absent_from')}s 后应消失。")
@@ -665,6 +760,7 @@ def run_auto_vision(cfg, frames, tiles, key, base_url, model, workers, max_side,
                   f"content={usage['content_len']}{extra}")
 
     content_end = cfg.get("content_end")
+    intended = get_intended_effects(cfg)   # v1.3.0 刻意特效声明：进分诊豁免
 
     # 缺陷分诊：defect 计入总判定；review 只列出不计入；片尾卡帧（t ≥ content_end）一律降为 review
     defects, review = [], []
@@ -672,7 +768,7 @@ def run_auto_vision(cfg, frames, tiles, key, base_url, model, workers, max_side,
     def triage(x, prefix, r, default):
         if is_none_issue(x.get("issue") if isinstance(x, dict) else x):
             return
-        lv = issue_level(x, default)
+        lv = issue_level(x, default, intended)
         if lv == "none":
             return
         tail = entry_is_tail(x, r["t"], content_end)
@@ -934,15 +1030,21 @@ def _qc_run(cfg_path, args, ctx):
             det.append((f"分辨率 {w}x{h} ≥ {mw}x{mh}", w >= mw and h >= mh))
     if exp.get("audio"):
         det.append((f"音轨在位（has_audio={info['has_audio']}）", info["has_audio"]))
-    # 镜头切换检测（确定性，依赖视频流）：scene 阈值 0.12，报告切点；expect_cuts=0（单镜头连续）时切点即 FAIL；
+    # 镜头切换检测（确定性，依赖视频流）：scene 阈值可配置（--scene-thresh / cfg scene_threshold，
+    # 默认 0.12），报告切点；expect_cuts=0（单镜头连续）时切点即 FAIL；
+    # v1.3.0 实测：泼墨类特效片 scene 指标饱和、阈值单轴无解（见文件头 v1.3.0 节）——
+    # 特效片单镜头判定以 cut_windows 时间窗约束 + 人工全片连看为准；
     # v1.1.6：ffmpeg 非零退出 → RuntimeError（走 INCOMPLETE 路径），杜绝「ffmpeg 挂了 → cuts=[] → 误 PASS」
     import re as _re
     expect = cfg.get("expect_cuts")
     if not has_video:
         det.append(("无视频流（纯音频文件）→ 镜头切点检测 FAIL", False))
     else:
+        scene_th = getattr(args, "scene_thresh", None)   # getattr：兼容进程内调用方手搭的 Namespace（smoke _qc_args）
+        if scene_th is None:
+            scene_th = cfg.get("scene_threshold", 0.12)
         _r = subprocess.run(["ffmpeg", "-i", v, "-vf",
-                             "select='gt(scene,0.12)',showinfo", "-f", "null", "-"],
+                             "select='gt(scene,%s)',showinfo" % scene_th, "-f", "null", "-"],
                             capture_output=True, text=True)
         if _r.returncode != 0:
             raise RuntimeError("镜头切点检测失败（ffmpeg 退出码 %s）：%s"
@@ -952,6 +1054,10 @@ def _qc_run(cfg_path, args, ctx):
             det.append((f"镜头切点 {len(cuts)} 处 {cuts}（未设 expect_cuts，仅报告）", True))
         else:
             det.append((f"镜头切点 {len(cuts)} 处 {cuts}，预期 ≤{expect}", len(cuts) <= expect))
+        for wi, w in enumerate(cfg.get("cut_windows", []) or []):   # v1.3.0：按时间窗约束（「仅第三章单镜头」类声明）
+            cnt = sum(1 for c in cuts if w["start"] - 1e-9 <= c <= w["end"] + 1e-9)
+            det.append(("切点窗口 %d [%s, %s]s 检出 %d 处，预期 ≤%s"
+                        % (wi + 1, w["start"], w["end"], cnt, w["max"]), cnt <= w["max"]))
     # 冻结段检测（确定性，依赖视频流）：帧差定位静止段，复用 title_overlay 的同一份实现；默认仅报告
     if not args.no_freeze:
         if not has_video:
@@ -1032,6 +1138,9 @@ def _qc_run(cfg_path, args, ctx):
         lines.append(f"- {tw['start']}–{tw['end']}s 蓝天/收尾画面上是否浮现文字：{tw['text']}（逐字核对无错字）。")
     for spec in get_extra_specs(cfg):
         lines.append(f"- {spec['text']}{fmt_window(spec)}")
+    intended = get_intended_effects(cfg)
+    if intended:
+        lines.append("- 刻意特效（生成 prompt 刻意要求的风格设计，判读缺陷时豁免）：" + "、".join(intended))
     lines.append("- 有无肢体崩坏/多余肢体/文字水印/背景突换。逐帧给结论，最后总评 1–10 分。")
     prompt_path = os.path.join(outdir, "qc-prompt.md")
     open(prompt_path, "w", encoding="utf-8").write("\n".join(lines))
@@ -1149,6 +1258,10 @@ if __name__ == "__main__":
     ap.add_argument("--profiles-dir", default=None,
                     help="（可选）Hermes profiles 目录或 .env 文件路径，用于探测 GLM_API_KEY")
     ap.add_argument("--no-freeze", action="store_true", help="跳过冻结段检测（默认开启）")
+    ap.add_argument("--scene-thresh", type=float, default=None,
+                    help="scene 切点阈值（默认取 cfg scene_threshold，再默认 0.12；v1.3.0 实测："
+                         "泼墨类特效片 scene 指标饱和、阈值单轴无解——特效片单镜头判定以 "
+                         "cut_windows 时间窗 + 人工连看为准，阈值仅适用低特效风格）")
     ap.add_argument("--human-approved", action="store_true",
                     help="人工已观看 480p demo 并通过（用户验收后由 agent 传入，verdict human_review=APPROVED）；"
                          "AI Vision 通过不替代用户观看 demo")

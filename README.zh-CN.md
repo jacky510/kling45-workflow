@@ -6,9 +6,9 @@
 
 [English](README.md) | 简体中文
 
-![License](https://img.shields.io/badge/license-MIT-blue) ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![Platform](https://img.shields.io/badge/platform-Windows%20%E5%AE%9E%E6%B5%8B%20%C2%B7%20macOS%2FLinux%20%E5%BE%85%E9%AA%8C-lightgrey) ![Status](https://img.shields.io/badge/status-v1.2%20validated-green)
+![License](https://img.shields.io/badge/license-MIT-blue) ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![Platform](https://img.shields.io/badge/platform-Windows%20%E5%AE%9E%E6%B5%8B%20%C2%B7%20macOS%2FLinux%20%E5%BE%85%E9%AA%8C-lightgrey) ![Status](https://img.shields.io/badge/status-v1.3%20validated-green)
 
-<p align="center"><img src="assets/banner-zh.gif?v=v1.2.1" alt="kling45-workflow — 11 阶段 AI 短片管线，赛博朋克信息流动画" width="900"></p>
+<p align="center"><img src="assets/banner-zh.gif?v=v1.3.0" alt="kling45-workflow — 11 阶段 AI 短片管线，赛博朋克信息流动画" width="900"></p>
 
 从一句话创意到可提交的 1080p 成片。你的 agent 负责跑完全程，你只在四道闸上拍板。
 
@@ -41,10 +41,10 @@ GitHub 上的 Kling 项目几乎都在回答「这句话怎么写」。本仓回
 | 工具 | 干什么 |
 |---|---|
 | `storyboard_svg.py` | 镜头 JSON → 可视化 SVG 分镜稿（自动分页、运镜箭头、可嵌真帧） |
-| `video_qc.py` | 成片验收：确定性项自动判（时长/分辨率/切点数/冻结段）+ 可选 AI 视觉判读（无 key 自动降级） |
+| `video_qc.py` | 成片验收：确定性项自动判（时长/分辨率/切点数（含 `cut_windows` 分窗约束）/冻结段）+ 可选 AI 视觉判读（刻意特效 `intended_effects` 豁免；无 key 自动降级） |
 | `assemble_final.py` | 成片后期一条命令：贴音闪避 / 片尾字 / 淡出 / 尾帧拼接 |
 | `title_overlay.py` | 定格点检测 + 片名书法字按定格点逐字叠加（ffmpeg drawtext；`--dry-run` 只出时间码 JSON） |
-| `segment_chain.py` | 长片续接（⑫）：干净版尾帧 → 下段首帧锚 + 跨段持久状态 + 物理后果确认清单（`--dry-run` 只出计划） |
+| `segment_chain.py` | 长片续接（⑫）：升档 1080p 干净版尾帧（低于 1080p 拒绝）→ 下段首帧锚 + 跨段持久状态 + 物理后果确认清单（`--dry-run` 只出计划） |
 
 字体库（`title_overlay.py` 叠字用，均 SIL OFL 1.1 免费商用）：`fonts/MaShanZheng-Regular.ttf`（首选，Google Fonts「Ma Shan Zheng」）与 `fonts/LXGWWenKai-Medium.ttf`（备选，GitHub [lxgw/LxgwWenKai](https://github.com/lxgw/LxgwWenKai)），许可出处详见 [fonts/README.md](fonts/README.md)。
 

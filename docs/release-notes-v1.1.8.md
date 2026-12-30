@@ -1,6 +1,6 @@
-# v1.1.8 Release Notes（本地预置稿，由维护者在维护者回合 push + `gh release create` 使用）
+# v1.1.8 Release Notes（本地预置稿，供 default 在 jacky 在场回合 push + `gh release create` 使用）
 
-> 基线 main @ `a06388b`（v1.1.7）。本卡 内部验收卡：verifybot 独立复验（内部验收卡）+ workbuddy Round-5
+> 基线 main @ `a06388b`（v1.1.7）。本卡 t_ee93bebc：verifybot 独立复验（t_7aa7688c）+ workbuddy Round-5
 > 双方发现，经 jacky 拍板全收（P2×5 + P3×1 代码 / P3×4 文档）。tag v1.1.8 打在最终 commit；本文件即
 > `--notes-file` 素材，沿用双语格式（What's new / Validation / Notes / compare）。
 

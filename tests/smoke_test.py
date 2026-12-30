@@ -63,6 +63,27 @@ def main():
         f"human-approved verdict mismatch: {vd2}"
     print("PASS video_qc deterministic + verdict full-acceptance semantics")
 
+    # 3b. cut_windows 分窗判定（v1.3.0）：连续 testsrc → 窗口内 0 切点 → 分窗 PASS；缺键配置早失败 rc=2
+    qcfg3 = os.path.join(tmp, "qc3.json")
+    json.dump({"video": color, "outdir": os.path.join(tmp, "qc3"),
+               "expect": {"duration": [1.5, 2.5]},
+               "expect_cuts": 99,
+               "cut_windows": [{"start": 0, "end": 2, "max": 0}]},
+              open(qcfg3, "w", encoding="utf-8"))
+    r = subprocess.run([PY, os.path.join(TOOLS, "video_qc.py"), qcfg3],
+                       capture_output=True, text=True)
+    assert r.returncode == 2 and "切点窗口 1 [0, 2]s 检出 0 处" in r.stdout, \
+        f"cut_windows leg FAIL: {r.stdout[-400:]}"
+    qcfg4 = os.path.join(tmp, "qc4.json")
+    json.dump({"video": color, "outdir": os.path.join(tmp, "qc4"),
+               "cut_windows": [{"start": 0}]},
+              open(qcfg4, "w", encoding="utf-8"))
+    r = subprocess.run([PY, os.path.join(TOOLS, "video_qc.py"), qcfg4],
+                       capture_output=True, text=True)
+    assert r.returncode == 2 and "cut_windows" in (r.stdout + r.stderr), \
+        f"cut_windows validation FAIL: {r.stdout[-200:]} {r.stderr[-200:]}"
+    print("PASS video_qc cut_windows windowed check + config validation")
+
     # 4. title_overlay: 合成带定格段测试视频（纯本地 lavfi，零积分）→ 检测静止段 → dry-run JSON
     tvid = os.path.join(tmp, "freeze.mp4")
     # 前 2s = 时变噪声画面（保证帧间有运动），后 1.5s = 纯色静帧（定格段）
@@ -100,8 +121,20 @@ def main():
     # 5. segment_chain --dry-run：只出计划，不写锚图、不写状态文件
     seg_chain = os.path.join(TOOLS, "segment_chain.py")
     seg = os.path.join(tmp, "seg01-clean.mp4")
+    # v1.3.0：尾帧锚只许从 1080p 截取 → 夹具升到 1920x1088（min(w,h)>=1080）
     sh("ffmpeg", "-y", "-v", "error", "-f", "lavfi",
-       "-i", "testsrc=size=320x180:rate=24:duration=2", "-c:v", "libx264", seg)
+       "-i", "testsrc=size=1920x1088:rate=24:duration=2", "-c:v", "libx264", seg)
+    # 拒绝腿：低分辨率输入必须拒（rc!=0 + 提到 1080p），且零写入
+    seg_lo = os.path.join(tmp, "seg01-lo.mp4")
+    sh("ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+       "-i", "testsrc=size=320x180:rate=24:duration=2", "-c:v", "libx264", seg_lo)
+    state_lo = os.path.join(tmp, "chain-state-lo.json")
+    r = subprocess.run([PY, seg_chain, seg_lo, "--state", state_lo, "--dry-run"],
+                       capture_output=True, text=True)
+    assert r.returncode != 0 and "1080p" in (r.stderr + r.stdout), \
+        f"segment_chain <1080p refusal FAIL: rc={r.returncode} {r.stderr[-300:]}"
+    assert not os.path.exists(state_lo), "refused run wrote state file"
+    print("PASS segment_chain <1080p refusal (fail-closed)")
     state_dry = os.path.join(tmp, "chain-state-dry.json")
     anchor_dry = os.path.join(tmp, "seg02-first-frame.jpg")
     r = subprocess.run([PY, seg_chain, seg, "--state", state_dry, "--dry-run"],
@@ -122,7 +155,7 @@ def main():
     assert os.path.getsize(anchor) > 500, "anchor image too small"
     r = subprocess.run(["ffprobe", "-v", "quiet", "-show_entries", "stream=width,height",
                         "-print_format", "csv=p=0", anchor], capture_output=True, text=True)
-    assert r.stdout.strip().startswith("320,180"), f"anchor dims mismatch: {r.stdout!r}"
+    assert r.stdout.strip().startswith("1920,1088"), f"anchor dims mismatch: {r.stdout!r}"
     st = json.load(open(state, encoding="utf-8"))
     assert st["segments"][0]["segment"] == 1 and st["next_segment"] == 2, f"state wrong: {st}"
     assert st["segments"][0]["anchor"] == os.path.abspath(anchor), "state anchor path wrong"
@@ -217,7 +250,7 @@ def main():
                              vision_max_tokens=512, vision_timeout=5, vision_max_side=1280,
                              no_tile_vision=False, outdir=None, profiles_dir=None, no_freeze=False,
                              freeze_fps=4.0, freeze_thresh=0.008, freeze_min_dur=0.5,
-                             human_approved=approved)
+                             scene_thresh=0.12, human_approved=approved)
 
     os.environ["GLM_API_KEY"] = "smoke-mock-not-a-key"
     os.environ.pop("ZAI_API_KEY", None)

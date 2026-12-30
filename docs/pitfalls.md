@@ -17,7 +17,7 @@ Observed drifts: character leaves home with no backpack (carries one at school),
 
 ### 3. Chapter anchors are interpreted as shot-change instructions
 Three chapter anchors without a continuity constraint → the model inserts hard cuts at chapter boundaries and flips the camera to the other side.
-**Fix**: for continuous takes, lead the prompt with "continuous single take, no camera cuts, no scene changes", and verify with deterministic cut detection (`video_qc.py`'s `expect_cuts`).
+**Fix**: for continuous takes, lead the prompt with "continuous single take, no camera cuts, no scene changes", and verify with deterministic cut detection (`video_qc.py`'s `expect_cuts`; per-window single-take declarations go through `cut_windows` [{start,end,max}] — v1.3.0). [MEAS v1.3.0, stylized ink-wash FX film]: the scene detector saturates on FX bursts — thresholds 0.08→0.30 still leave 175→28 "cuts" inside the declared single-take chapter ([19,38]s), and no threshold recovers the real dissolve/white-flash transitions (at 0.6 only one FX-frame hit remains in the whole film); judge single takes by windowed expectation + the full continuous watch, calibrate the threshold only on low-FX styles.
 
 ### 4. Script compression must not be delegated to the agent
 Compressing 97s → 45s, the agent's compressed script failed narrative logic review and was fully rejected; the user's hand-written outline passed on the first generation.
@@ -51,7 +51,7 @@ Titles/audio added in post on the low-res draft **disappear** after upscaling �
 
 ### 11. 480p drafts carry platform badges; finals do not
 Do not crop badges off demos (6.5% crop leaves residue; 10.8% removes it but damages composition).
-**Fix**: review 480p with badges; 1080p finals are badge-free. Crop only when a draft is published directly.
+**Fix**: review 480p with badges; 1080p finals are badge-free. Crop only when a draft is published directly. Tail-frame anchors: extract only from the upscaled 1080p clean version — a 480p draft's badges would burn into the next segment's first frame (`segment_chain.py` refuses inputs below 1080p, v1.3.0).
 
 ### 12. Frame-sampling QC misses low-frequency defects
 Sampled frames + per-frame review + small grids all missed: hard cuts, a single-frame flicker, a character vanishing into thin air.
@@ -59,11 +59,11 @@ Sampled frames + per-frame review + small grids all missed: hard cuts, a single-
 
 ### 13. Speech budgets need measured speeds, not reading-speed ceilings
 At an assumed 7.5 chars/s the shots were half the real narration length (TTS measured 4.8 chars/s; 92 chars took 19s).
-**Fix**: native narration ≈3.7 chars/s, dialogue ≈4.4 chars/s; synthesize and measure real durations before locking shot lengths; shorten lines instead of stretching shots.
+**Fix**: native narration ≈3.7 chars/s, dialogue ≈4.4 chars/s; synthesize and measure real durations before locking shot lengths; shorten lines instead of stretching shots. Soft-fix tempo ceiling lowered 1.30× → **1.15×** (v1.3.0) [UNVERIFIED — native-voiceover rate pending first calibration]; TTS-measured durations never stand in for native-voiceover timing.
 
 ### 14. Vision models both over- and under-report
 Thumbnail grids get judged "not HD enough" (resolution conclusions need full-resolution single frames + ffprobe); vision models misread (one eye read as two; fur length unstable).
-**Fix**: cross-check at signal level (pixel sampling, cropped zooms, multiple model families); settle key decisions with reproducible numbers. `video_qc.py`'s vision prompts instruct the model to answer all verdicts and issue descriptions **in Chinese** — the hard-defect keywords (`HARD_DEFECT_KEYS`) are Chinese, so English defect wording would never match and would silently degrade to "review".
+**Fix**: cross-check at signal level (pixel sampling, cropped zooms, multiple model families); settle key decisions with reproducible numbers. `video_qc.py`'s vision prompts instruct the model to answer all verdicts and issue descriptions **in Chinese** — the hard-defect keywords (`HARD_DEFECT_KEYS`) are Chinese, so English defect wording would never match and would silently degrade to "review". Deliberate style FX (afterimages, torn clouds…) must be declared via the QC config's `intended_effects` (v1.3.0): the keywords include 重影/撕裂, so intentional effects worded that way would be misfiled as hard defects; the declaration exempts phrase-span keyword hits (hits outside the declared phrases still count).
 
 ## Cost
 

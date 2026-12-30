@@ -1,7 +1,7 @@
-# v1.1.9 Release Notes（本地预置稿，由维护者在维护者回合 push + `gh release create` 使用）
+# v1.1.9 Release Notes（本地预置稿，供 default 在 jacky 在场回合 push + `gh release create` 使用）
 
-> 基线 main @ `2097360`（v1.1.8）。本卡 内部验收卡：workbuddy Round-5 外审 P3-A + verifybot 快门复验
-> （内部验收卡）MINOR 披露 O1-O5，经 jacky 拍板收口。tag v1.1.9 打在最终 commit；本文件即
+> 基线 main @ `2097360`（v1.1.8）。本卡 t_68407c95：workbuddy Round-5 外审 P3-A + verifybot 快门复验
+> （t_05dd79dc）MINOR 披露 O1-O5，经 jacky 拍板收口。tag v1.1.9 打在最终 commit；本文件即
 > `--notes-file` 素材，沿用双语格式（What's new / Validation / Notes / compare）。
 
 ## What's new

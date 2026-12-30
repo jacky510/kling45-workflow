@@ -4,8 +4,10 @@
 
 把 Stage 12 的纯文字规程做成一条命令：
   python tools/segment_chain.py seg01-clean.mp4
-  → 截取第 N 段干净版成片（无字幕/无叠字）末尾最后一帧，存为第 N+1 段首帧锚图
+  → 截取第 N 段升档后 1080p 干净版成片（无字幕/无叠字）末尾最后一帧，存为第 N+1 段首帧锚图
     （默认命名 seg{N+1:02d}-first-frame.jpg，与续接状态文件同目录）；
+  → v1.3.0：输入宽高不足 1080p（min(width,height)<1080）直接拒绝——480p 样片带平台角标，
+    从样片截尾帧会把角标烧进下段首帧；尾帧锚只能从 Stage 8 升档后的 1080p 版本截取；
   → 更新跨段持久状态文件（默认 chain-state.json）：段号、成片路径、尾帧时间码、锚图路径；
   → 打印下一段开工前需要人工确认的项（物理后果延续清单）。
 
@@ -27,7 +29,9 @@
   --force          同段号已登记时允许覆盖重登记（默认拒绝，防误覆盖）
 
 规则（沿用 SKILL.md Stage 12 / docs/pipeline.zh-CN.md ⑫）:
-  - 输入必须是干净版成片（无字幕/无叠字）——字幕与终检在全片拼接后统一做；
+  - 输入必须是升档后 1080p 干净版成片（无字幕/无叠字；v1.3.0 硬约束：min(width,height)≥1080，
+    不足即拒）——480p 样片带平台角标（pitfalls #11），从样片截尾帧会把角标带进下段首帧锚；
+    字幕与终检在全片拼接后统一做；
   - 状态跨段持久：物理后果（被咬/湿身/变身等状态变体）永不重置，工具只负责
     把「上一段终态」登记下来并提醒人核对，内容延续靠人在下段 prompt 里逐字写入；
   - 纯 Python 标准库 + ffmpeg，零第三方依赖；--dry-run 零写入。
@@ -184,6 +188,12 @@ def main():
         info = probe_info(args.video)
     except ProbeError as e:   # v1.1.7：统一失败出口（友好消息 + 退出码 2，无裸 traceback）
         sys.stderr.write("%s\n" % e)
+        return 2
+    if min(info["width"], info["height"]) < 1080:   # v1.3.0：尾帧锚只许从升档后 1080p 版本截取
+        sys.stderr.write(
+            "拒绝：输入 %dx%d 低于 1080p（v1.3.0：尾帧锚只能从 Stage 8 升档后的 1080p 版本截取——"
+            "480p 样片带平台角标，会把角标烧进下段首帧；请先升档再续接）\n"
+            % (info["width"], info["height"]))
         return 2
     tail_t = last_frame_time(args.video, args.window)
     if tail_t is None:

@@ -1,7 +1,7 @@
-# v1.2.0 Release Notes（本地预置稿，由维护者在维护者回合 push + `gh release create` 使用）
+# v1.2.0 Release Notes（本地预置稿，供 default 在 jacky 在场回合 push + `gh release create` 使用）
 
 > 纯文档 + 版本号发布（0 代码改动、0 灵感值）。依据 2026-12-29 抓取的可灵官方 4.5 Preview
-> 端点文档快照，把三处「CLI 实测学说」修正为「DOC > MEAS」口径（内部验收卡）。tag v1.2.0
+> 端点文档快照，把三处「CLI 实测学说」修正为「DOC > MEAS」口径（t_c96775f5）。tag v1.2.0
 > 打在最终 commit；本文件即 release notes 草稿。
 
 ## What's new
