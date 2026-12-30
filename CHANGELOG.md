@@ -26,8 +26,6 @@ Tool + docs + templates change; 0 credits spent. Local commit only — no push /
 
 ## [1.2.1] — 2026-12-29
 
-## [1.2.1] — 2026-12-29
-
 ### Added — external 4.5 practice doctrine [EXT] (docs-only)
 
 - `SKILL.md`: new section **External 4.5 practice doctrine [EXT 2026-12-29]** between the pipeline and Pitfalls — 8 distilled points from practitioner hands-ons (desk research 2026-12-29; sources: kovapi.com / pika.art / recraft.ai / orcarouter.ai / awesome-kling-4.5-prompts / pixeldojo.ai / afterpromptapp.com / apiko.app / studio.oneinfer.ai; sister-repo precedent kling40-workflow-draft §5.1 — local draft, not yet published). All points tagged [EXT] (not field-verified on our runs; per-point source domains inline, or explicitly marked survey-level / source-domain-not-pinned where no single domain is pinned); tensions with the five-part / 80-20 / chapter-anchor doctrine flagged inline (timed beats vs chapter anchors; camera-route writing vs 80-20 delegation).

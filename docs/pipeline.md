@@ -15,7 +15,7 @@ idea → ① setup → ② script → ③ art bible → ④ storyboard → [Gate
 
 Roles: user = outline / approvals / final review; agent = script compilation / prompt engineering / task dispatch / QC execution.
 
-Iron rules: (1) anything not spelled out will drift; (2) model-generated on-screen text is always garbled — add text in post; (3) never split continuous narrative within one scene; (4) never upscale a failed draft.
+Iron rules: (1) anything not spelled out will drift; (2) model-generated on-screen text is always garbled — add text in post; (3) never split continuous narrative within one scene (precedence, v1.3.0: costume/prop state changes outrank this rule — split the generation and bridge via Stage 12 chaining); (4) never upscale a failed draft.
 
 ## Stage notes
 
@@ -37,7 +37,7 @@ Iron rules: (1) anything not spelled out will drift; (2) model-generated on-scre
 - [ ] Duration / resolution / audio present; cut count = expected (0 for single takes; per-window expectations via `cut_windows` [{start,end,max}]; deliberate style FX declared via `intended_effects` — v1.3.0)
 - [ ] Chapter order; prop timeline verified frame by frame
 - [ ] Character consistency across shots and worlds (costume/canon)
-- [ ] Three-layer depth; palette without drift; no anatomy breakage
+- [ ] Three-layer depth (close-up/macro exempt: two layers, no far landmark — v1.3.0); palette without drift; no anatomy breakage
 - [ ] Natural exits (no vanishing); dialogue-action order
 - [ ] **Watch the entire film end to end**
 - [ ] `video_qc.py` verdict: top-level PASS ⇔ upscale_allowed — deterministic=PASS **and** vision ∈ {PASS, SKIPPED} **and** `--human-approved`; **vision=PASS also requires the human watch/approval — a passing AI-vision review never authorizes upscaling by itself**; any FAIL → exit 1; anything incomplete (vision=SKIPPED without human approval, missing vision item ids, a required item with no usable frame evidence: all NA or UNKNOWN/doubtful frames present / frame calls with a non-list `items`/`defects`/`drift`/`continuity` field (v1.1.8, raw text preserved in the report) / tile calls missing the continuity/drift/defects arrays or an out-of-range score, tool error) → INCOMPLETE, exit 2 (`qc-verdict.json`); `--human-approved` may only be supplied after the user explicitly approves the actual 480p demo in the current project — the agent must never infer or self-grant this approval (v1.1.6); `--auto-vision` requires that this sampling actually yields at least one judgeable frame item (v1.1.8): with no declarative check item (`prop_timeline` / `text_window` / `extra_checks`), or with items declared but this sampling yields no judgeable item at all (empty sample_times, declared moments outside the sampled windows, etc.), it skips with vision=SKIPPED (zero calls) instead of a guaranteed INCOMPLETE (v1.1.7 no-declaration case; v1.1.8 declared-but-unjudgeable case)

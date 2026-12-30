@@ -27,9 +27,9 @@ One structure type: `rusted solar-panel arrays`; ground: `iron-gravel sand with 
 
 Allowed: `thin ground-level dust haze for depth layering`. Forbidden: `thick fog filling the midground`.
 
-## A5 · Three-layer depth (QC hard gate)
+## A5 · Three-layer depth (QC hard gate; close-up/macro exempt: two layers, no far landmark — v1.3.0)
 
-Far = `comm towers / ring belt`; mid = `subject + terrain`; near = `gravel / pipe details`. Missing any layer = fail.
+Far = `comm towers / ring belt`; mid = `subject + terrain`; near = `gravel / pipe details`. Missing any layer = fail (close-up/macro exempt: two layers, no far landmark — v1.3.0).
 
 ## Subject canon table
 
@@ -48,7 +48,7 @@ Far = `comm towers / ring belt`; mid = `subject + terrain`; near = `gravel / pip
 
 ## C · Hard rules (numbered; QC checks each)
 
-1. Palette lock across the film; 2. atmosphere rules as written; 3. form-uniqueness; 4. three-layer depth = QC hard gate; 5. approved in-frame deviations persist, never re-rolled; 6. cross-scene carried items named explicitly; 7. BGM decided by the user, never the agent.
+1. Palette lock across the film; 2. atmosphere rules as written; 3. form-uniqueness; 4. three-layer depth = QC hard gate (close-up/macro exempt: two layers, no far landmark — v1.3.0); 5. approved in-frame deviations persist, never re-rolled; 6. cross-scene carried items named explicitly; 7. BGM decided by the user, never the agent.
 
 ## D · Exempt on-screen text
 
